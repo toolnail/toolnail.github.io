@@ -457,45 +457,82 @@
                 maxSpeed: 4.0,
                 accel: 0.20,
                 friction: 0.90,
-                angle: 0,
+                facing: 1,
                 state: 'chase',
                 cuddleRadius: 64,
                 cuddleUntil: 0,
                 whiskerX: 0, whiskerY: 0,
                 whiskerVX: 0, whiskerVY: 0,
             };
+            const idleDelay = 4500;
+            const activities = [
+                { name: 'eat', duration: 4800 },
+                { name: 'bathe', duration: 5200 },
+                { name: 'sleep', duration: 6500 },
+                { name: 'play', duration: 5000 },
+            ];
+            let activityIndex = 0, activityStartedAt = null, nextActivityAt = idleDelay;
             let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+            let pointerMoved = false;
             window.addEventListener('pointermove', (e) => {
-                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'touch' || (e.clientX === mouseX && e.clientY === mouseY)) return;
                 mouseX = e.clientX;
                 mouseY = e.clientY;
+                pointerMoved = true;
             }, { passive: true });
-            function updateCat(now, step) {
+            function updateActivity(now) {
+                const finished = activityStartedAt !== null &&
+                    now - activityStartedAt >= activities[activityIndex].duration;
+                if (activityStartedAt !== null && (finished || pointerMoved)) {
+                    activityIndex = (activityIndex + 1) % activities.length;
+                    activityStartedAt = null;
+                }
+                if (pointerMoved) {
+                    nextActivityAt = now + idleDelay;
+                    pointerMoved = false;
+                }
+                if (now < nextActivityAt) return null;
+                if (activityStartedAt === null) {
+                    activityStartedAt = now;
+                    // Leave room for the bowl or toy in front of the cat.
+                    if (Math.min(CAT.x, window.innerWidth - CAT.x) < spriteSize / 2) {
+                        CAT.facing = CAT.x < window.innerWidth / 2 ? 1 : -1;
+                    }
+                }
+                return activities[activityIndex];
+            }
+            function updateCat(now, step, activity) {
                 const previousVx = CAT.vx, previousVy = CAT.vy;
-                const dx = mouseX - CAT.x, dy = mouseY - CAT.y;
-                const dist = Math.hypot(dx, dy) || 1;
-                if (dist <= CAT.cuddleRadius) { CAT.state = 'cuddle'; CAT.cuddleUntil = now + 650; }
-                else if (now > CAT.cuddleUntil) { CAT.state = 'chase'; }
-                let tx = mouseX, ty = mouseY;
-                if (CAT.state === 'cuddle') { tx = mouseX - 18; ty = mouseY + 10; }
+                let tx = CAT.x, ty = CAT.y;
+                let friction = 0.7, maxV = CAT.maxSpeed;
+                if (!activity) {
+                    const dist = Math.hypot(mouseX - CAT.x, mouseY - CAT.y);
+                    if (dist <= CAT.cuddleRadius) { CAT.state = 'cuddle'; CAT.cuddleUntil = now + 650; }
+                    else if (now > CAT.cuddleUntil) { CAT.state = 'chase'; }
+                    const cuddling = CAT.state === 'cuddle';
+                    tx = cuddling ? mouseX - 18 : mouseX;
+                    ty = cuddling ? mouseY + 10 : mouseY;
+                    friction = cuddling ? 0.85 : CAT.friction;
+                    if (cuddling) maxV = 1.2;
+                }
                 const ddx = tx - CAT.x, ddy = ty - CAT.y;
                 const d = Math.hypot(ddx, ddy) || 1;
                 const slow = Math.min(1, d / 120);
                 const ax = (ddx / d) * CAT.accel * slow;
                 const ay = (ddy / d) * CAT.accel * slow;
-                const damping = Math.pow(CAT.state === 'cuddle' ? 0.85 : CAT.friction, step);
+                const damping = Math.pow(friction, step);
                 CAT.vx = (CAT.vx + ax * step) * damping;
                 CAT.vy = (CAT.vy + ay * step) * damping;
                 const sp = Math.hypot(CAT.vx, CAT.vy);
-                const maxV = (CAT.state === 'cuddle') ? 1.2 : CAT.maxSpeed;
                 if (sp > maxV) { CAT.vx = CAT.vx / sp * maxV; CAT.vy = CAT.vy / sp * maxV; }
                 CAT.x += CAT.vx * step; CAT.y += CAT.vy * step;
-                CAT.angle = Math.atan2(CAT.vy, CAT.vx);
                 const pad = CAT.size * 0.8;
                 if (CAT.x < pad) { CAT.x = pad; CAT.vx = Math.abs(CAT.vx) * 0.6; }
                 if (CAT.x > window.innerWidth - pad) { CAT.x = window.innerWidth - pad; CAT.vx = -Math.abs(CAT.vx) * 0.6; }
                 if (CAT.y < pad) { CAT.y = pad; CAT.vy = Math.abs(CAT.vy) * 0.6; }
                 if (CAT.y > window.innerHeight - pad) { CAT.y = window.innerHeight - pad; CAT.vy = -Math.abs(CAT.vy) * 0.6; }
+                // Keep the last facing direction during vertical movement and near rest.
+                if (!activity && Math.abs(CAT.vx) > 0.05) CAT.facing = Math.sign(CAT.vx);
                 updateWhiskers(now, step, previousVx, previousVy);
             }
             function updateWhiskers(now, step, previousVx, previousVy) {
@@ -503,28 +540,101 @@
                 const speed = Math.min(1, Math.hypot(CAT.vx, CAT.vy) / CAT.maxSpeed);
                 const ax = (CAT.vx - previousVx) / step;
                 const ay = (CAT.vy - previousVy) / step;
-                const forward = ax * Math.cos(CAT.angle) + ay * Math.sin(CAT.angle);
-                const sideways = -ax * Math.sin(CAT.angle) + ay * Math.cos(CAT.angle);
+                const forward = ax * CAT.facing;
                 const clampBend = value => Math.max(-2.2, Math.min(2.2, value));
                 // Inertia bends the tips; a damped spring lets them settle after stopping.
                 const targetX = clampBend(-1.8 * speed - 2 * forward);
-                const targetY = clampBend(-2 * sideways + Math.sin(now * 0.012) * speed * 1.1);
+                const targetY = clampBend(-2 * ay + Math.sin(now * 0.012) * speed * 1.1);
                 const damping = Math.exp(-0.28 * step);
                 CAT.whiskerVX = (CAT.whiskerVX + (targetX - CAT.whiskerX) * 0.12 * step) * damping;
                 CAT.whiskerVY = (CAT.whiskerVY + (targetY - CAT.whiskerY) * 0.12 * step) * damping;
                 CAT.whiskerX += CAT.whiskerVX * step;
                 CAT.whiskerY += CAT.whiskerVY * step;
             }
-            function drawCat(now) {
+            function fillOval(color, x, y, rx, ry = rx) {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            function drawActivity(activity, elapsed, progress, pounce) {
+                switch (activity) {
+                    case 'eat':
+                        fillOval('#0f766e', 51, 29, 19, 7);
+                        fillOval('#5eead4', 51, 25, 20, 6);
+                        fillOval('#115e59', 51, 25, 16, 4);
+                        for (let i = 0; i < Math.ceil((1 - progress) * 5); i++) {
+                            fillOval('#a85428', 41 + i * 5, 23 + i % 2 * 2, 3, 2.5);
+                        }
+                        break;
+                    case 'bathe': {
+                        const wash = Math.sin(elapsed / 140);
+                        fillOval('#d97706', 33, 12 + wash * 8, 8, 6);
+                        fillOval('#fcd34d', 35, 10 + wash * 8, 6, 4.5);
+                        for (let i = 0; i < 5; i++) {
+                            const rise = (elapsed / 34 + i * 10) % 43;
+                            const x = 21 + i * 8 + Math.sin(rise / 8 + i) * 4;
+                            const y = 16 - rise;
+                            const radius = 4 + i % 3;
+                            ctx.globalAlpha = 0.8 * (1 - rise / 46);
+                            fillOval('#38bdf8', x, y, radius);
+                            fillOval('#f0f9ff', x - 1.5, y - 1.5, radius * 0.45);
+                        }
+                        ctx.globalAlpha = 1;
+                        break;
+                    }
+                    case 'sleep':
+                        // Keep the letters readable when the cat faces left.
+                        ctx.scale(CAT.facing, 1);
+                        ctx.font = '700 15px system-ui, sans-serif';
+                        ctx.fillStyle = '#64748b';
+                        for (let i = 0; i < 3; i++) {
+                            const rise = (elapsed / 1200 + i / 3) % 1;
+                            ctx.globalAlpha = Math.sin(rise * Math.PI);
+                            ctx.fillText('z', (25 + rise * 18) * CAT.facing, Math.max(-44, 18 - CAT.y) + 27 * (1 - rise));
+                        }
+                        ctx.globalAlpha = 1;
+                        break;
+                    case 'play': {
+                        const ballX = 52 + pounce * 13;
+                        const ballY = 26 - pounce * 10;
+                        fillOval('#d97706', 36 + pounce * 12, 14 - pounce * 5, 10, 5);
+                        fillOval('#e11d48', ballX, ballY, 9);
+                        ctx.strokeStyle = '#fda4af';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(ballX - 7, ballY - 4);
+                        ctx.quadraticCurveTo(ballX, ballY + 5, ballX + 7, ballY + 4);
+                        ctx.stroke();
+                        break;
+                    }
+                }
+            }
+            function drawCat(now, activity) {
                 const s = CAT.size;
-                ctx.save();
-                ctx.translate(spriteSize / 2, spriteSize / 2);
+                const action = activity?.name;
+                const elapsed = activity ? now - activityStartedAt : 0;
+                const cuddling = !activity && CAT.state === 'cuddle';
+                const sleeping = action === 'sleep';
+                const pounce = action === 'play' ? Math.pow(Math.max(0, Math.sin(elapsed / 150)), 2) : 0;
                 let headNod = 0, headShiftX = 0;
-                if (CAT.state === 'cuddle') {
+                if (cuddling) {
                     headNod = Math.sin(now * 0.02) * (s * 0.03);
                     headShiftX = Math.sin(now * 0.015) * (s * 0.04);
+                } else if (action === 'eat') {
+                    headNod = 9 + Math.sin(elapsed / 105) * 4;
+                    headShiftX = 7;
+                } else if (action === 'bathe') {
+                    headNod = 3 + Math.sin(elapsed / 140) * 3;
+                } else if (sleeping) {
+                    headNod = 7;
+                    headShiftX = -7;
+                } else if (action === 'play') {
+                    headNod = pounce * 4;
+                    headShiftX = pounce * 6;
                 }
-                ctx.rotate(CAT.angle);
+                ctx.save();
+                ctx.translate(spriteSize / 2, spriteSize / 2);
                 const orange = '#f59e0b', orangeDeep = '#d97706', belly = '#fde68a', earPink = '#f8c3b5', eye = '#222';
                 ctx.globalAlpha = 0.18;
                 ctx.fillStyle = '#000';
@@ -532,8 +642,17 @@
                 ctx.ellipse(-4, s * 0.72, s * 0.6, s * 0.22, 0, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.globalAlpha = 1;
+                ctx.scale(CAT.facing, 1);
+                ctx.save();
+                if (sleeping) {
+                    ctx.translate(0, 10);
+                    ctx.scale(1, 0.76 + Math.sin(elapsed / 380) * 0.035);
+                } else if (action === 'play') {
+                    ctx.translate(0, -pounce * 9);
+                }
                 const speedFactor = Math.hypot(CAT.vx, CAT.vy);
-                const wag = Math.sin(now * 0.012) * (CAT.state === 'cuddle' ? 4 : Math.min(12, speedFactor * 2.2));
+                const tailSwing = 4 * Number(cuddling) + pounce * 8 + Math.min(12, speedFactor * 2.2);
+                const wag = Math.sin(now * 0.012) * tailSwing;
                 ctx.strokeStyle = orangeDeep;
                 ctx.lineWidth = Math.max(6, s * 0.12);
                 ctx.lineCap = 'round';
@@ -577,7 +696,7 @@
                 ctx.ellipse(0, 0, s * 0.36, s * 0.3, 0, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.fillStyle = eye;
-                if (CAT.state === 'cuddle') {
+                if (cuddling || sleeping || action === 'bathe') {
                     ctx.strokeStyle = eye; ctx.lineWidth = 2;
                     ctx.beginPath(); ctx.moveTo(-s * 0.08, -s * 0.05); ctx.lineTo(0, -s * 0.05); ctx.stroke();
                     ctx.beginPath(); ctx.moveTo(s * 0.06, -s * 0.05); ctx.lineTo(s * 0.16, -s * 0.05); ctx.stroke();
@@ -613,13 +732,16 @@
                 ctx.beginPath(); ctx.ellipse(s * 0.03, s * 0.02, s * 0.02, s * 0.015, 0, 0, Math.PI * 2); ctx.fill();
                 ctx.restore();
                 ctx.restore();
+                if (activity) drawActivity(action, elapsed, elapsed / activity.duration, pounce);
+                ctx.restore();
             }
             addAnimation((t, step) => {
+                const activity = updateActivity(t);
                 // Small steps keep steering stable after a delayed frame.
                 const steps = Math.max(1, Math.ceil(step));
-                for (let i = 0; i < steps; i++) updateCat(t, step / steps);
+                for (let i = 0; i < steps; i++) updateCat(t, step / steps, activity);
                 ctx.clearRect(0, 0, spriteSize, spriteSize);
-                drawCat(t);
+                drawCat(t, activity);
                 fg.style.transform = `translate3d(${CAT.x - spriteSize / 2}px, ${CAT.y - spriteSize / 2}px, 0)`;
             });
         })();
