@@ -20,7 +20,8 @@
             --link: #0f766e;
             --accent: #0f766e;
             --accent-2: #c7a26a;
-            --shadow: 0 18px 50px rgba(15,23,42,0.08);
+            --shadow: 0 4px 16px rgba(15,23,42,0.07);
+            --nav-height: 54px;
             --leaf1: #c49a6c;
             --leaf2: #b07a42;
             --leaf3: #d1a064;
@@ -57,7 +58,7 @@
             padding: 0;
             background: var(--bg);
             color: var(--fg);
-            font: 16px/1.7 "Open Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft Yahei", sans-serif;
+            font: 16px/1.55 "Open Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft Yahei", sans-serif;
         }
         body::before {
             content: "";
@@ -83,7 +84,7 @@
         a:hover { text-decoration: underline }
         .container { max-width: 1100px; margin: 0 auto; padding: 0 20px }
         header { position: sticky; top: 0; z-index: 20; background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: saturate(1.15) blur(12px); border-bottom: 1px solid var(--muted) }
-        nav { display: flex; align-items: center; justify-content: space-between; height: 64px }
+        nav { display: flex; align-items: center; justify-content: space-between; height: var(--nav-height) }
         .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: 0.3px }
         .brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid var(--muted) }
         .navlinks { display: flex; gap: 18px; align-items: center }
@@ -100,43 +101,43 @@
         #drawer .panel { position: absolute; right: 0; top: 0; height: 100%; width: 78%; max-width: 320px; background: var(--bg); padding: 22px; border-left: 1px solid var(--muted) }
         #drawer a { display: block; padding: 10px 6px; border-radius: 8px }
         #drawer a:hover { background: var(--muted) }
-        .hero { padding: 56px 0 40px }
+        .hero { padding: 18px 0 10px }
         .hero-card {
             position: relative;
             background: linear-gradient(135deg, color-mix(in oklab, var(--card) 92%, #ffffff), var(--card));
             border: 1px solid var(--muted);
-            border-radius: 22px;
-            padding: 28px;
+            border-radius: 16px;
+            padding: 14px 16px;
             box-shadow: var(--shadow);
             overflow: hidden;
             display: flex;
             align-items: center;
-            gap: 24px;
+            gap: 16px;
         }
         .grid { display: grid; gap: 20px }
         @media (min-width: 901px) { .grid-3 { grid-template-columns: repeat(3, 1fr) } }
-        @media (max-width: 900px) {
-            .hero-card { flex-direction: column; align-items: flex-start }
-        }
-        section { padding: 36px 0; position: relative; scroll-margin-top: 80px }
+        section { padding: 10px 0; position: relative; scroll-margin-top: calc(var(--nav-height) + 8px) }
         h1, h2 { line-height: 1.2; margin: 0; font-family: "Playfair Display", "Source Sans 3", serif }
-        h2 { font-size: clamp(22px, 3vw, 28px); margin-bottom: 10px }
-        .card { position: relative; background: var(--card); border: 1px solid var(--muted); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); overflow: hidden }
+        h2 { font-size: clamp(22px, 2.4vw, 26px) }
+        .card { position: relative; background: var(--card); border: 1px solid var(--muted); border-radius: 12px; padding: 10px 16px; box-shadow: var(--shadow); overflow: hidden }
+        .card > :first-child { margin-block-start: 0 }
+        .card > :last-child { margin-block-end: 0 }
         .list { list-style: none; margin: 0; padding: 0 }
-        .list li { padding: 14px 0; border-bottom: 1px dashed var(--muted) }
-        .list li:last-child { border-bottom: none }
-        .education-item { display: flex; align-items: center; gap: 24px; padding: 20px 0 }
-        .education-item + .education-item { border-top: 1px dashed var(--muted) }
-        .education-logo { width: 96px; height: 96px; flex: 0 0 96px; object-fit: contain; padding: 6px; background: #fff; border-radius: 12px }
-        .education-info { min-width: 0 }
-        .education-info h3 { margin: 0 0 4px; font-size: 1.125rem; line-height: 1.4 }
-        .education-info p { margin: 2px 0 }
+        .list li { padding: 8px 0 }
+        .list li + li, .education-item + .education-item { border-top: 1px dashed var(--muted) }
+        .list li:first-child, .education-item:first-child { padding-top: 0 }
+        .list li:last-child, .education-item:last-child { padding-bottom: 0 }
+        .education-item { display: flex; align-items: center; gap: 12px; padding: 8px 0 }
+        .education-logo { width: 52px; height: 52px; flex: 0 0 52px; object-fit: contain; padding: 3px; background: #fff; border-radius: 8px }
+        .education-info { flex: 1; min-width: 0 }
+        .education-info h3 { margin: 0; font-size: 1.0625rem; line-height: 1.35 }
+        .education-info p { margin: 0 }
         .education-date { color: var(--sub); font-size: 0.875rem }
-        @media (max-width: 540px) {
-            .education-item { align-items: flex-start; gap: 16px }
-            .education-logo { width: 72px; height: 72px; flex-basis: 72px }
+        @media (min-width: 601px) {
+            .education-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: baseline }
+            .education-date { grid-column: 2; grid-row: 1 }
         }
-        .footer { padding: 40px 0; border-top: 1px solid var(--muted); font-size: 14px; color: var(--sub) }
+        .footer { margin-top: 6px; padding: 12px 0; border-top: 1px solid var(--muted); font-size: 14px; color: var(--sub) }
         .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--muted); padding: 6px 10px; border-radius: 999px }
         .right { margin-left: auto }
         .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: var(--muted); padding: 2px 6px; border-radius: 6px; font-size: 12px }
@@ -160,8 +161,8 @@
         }
         .btn svg { width: 16px; height: 16px; fill: var(--fg); vertical-align: middle }
         .btn:hover svg { fill: var(--accent) }
-        .post-meta { font-size: 13px; color: var(--sub) }
-        .section-title { display: flex; align-items: center; gap: 12px }
+        .post-meta { margin-top: 2px; font-size: 0.875rem; color: var(--sub) }
+        .section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px }
         .section-title .line { height: 1px; flex: 1; background: color-mix(in oklab, var(--muted) 70%, transparent) }
         .wrap { display: flex; flex-wrap: wrap; gap: 10px }
         .pub { display: grid; grid-template-columns: auto 1fr; gap: 12px }
@@ -223,21 +224,27 @@
             #bgcanvas, #fgcanvas, #leaves { display: none !important }
         }
         .hero-img {
-            width: 150px;
+            width: clamp(64px, 13vw, 98px);
             height: auto;
-            border-radius: 12px;
+            flex-shrink: 0;
+            border-radius: 10px;
             border: 1px solid var(--muted);
             box-shadow: 0 10px 24px rgba(15,23,42,0.12);
         }
-        @media (max-width: 900px) {
-            .hero-img {
-                width: 100%;
-                max-width: 250px;
-            }
-        }
         .hero-title {
-            font-size: clamp(28px, 4vw, 40px);
+            font-size: clamp(24px, 3.1vw, 36px);
             letter-spacing: 0.4px;
+        }
+        .hero-links { margin-top: 8px; gap: 6px }
+        .hero-links .btn { gap: 5px; padding: 5px 9px; font-size: 0.875rem }
+        .hero-links img { width: 16px; height: 16px }
+        @media (max-width: 600px) {
+            .container { padding-inline: 14px }
+            .hero { padding-top: 12px }
+            .hero-card { gap: 10px; padding: 12px }
+            .card { padding-inline: 12px }
+            .education-item { align-items: flex-start; gap: 10px }
+            .education-logo { width: 42px; height: 42px; flex-basis: 42px }
         }
         .hero-name {
             color: var(--accent-2);
@@ -289,18 +296,18 @@
                 <img src="https://toolnail.github.io/personal_photo_beijing.jpg" alt="cover" class="hero-img" />
                 <div>
                   <h1 class="hero-title">Hello, I am <span class="hero-name">Ruxin Wang</span></h1>
-                    <div class="wrap" style="margin-top: 14px">
+                    <div class="wrap hero-links">
                     <a class="btn" href="https://orcid.org/0009-0007-7156-2173" target="_blank" rel="noreferrer">
-                        <img src="orcid.logo.icon.svg" alt="ORCID" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                        <img src="orcid.logo.icon.svg" alt="">
                         ORCID
                     </a>
 
                         <a class="btn" href="https://scholar.google.com/citations?hl=zh-CN&user=GtrRzRkAAAAJ" target="_blank" rel="noreferrer">
-                            <img src="Google_Scholar_logo.svg" alt="Google Scholar" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                            <img src="Google_Scholar_logo.svg" alt="">
                             Google Scholar
                         </a>
                         <a class="btn" href="https://github.com/toolnail" target="_blank" rel="noreferrer">
-                             <img src="github-mark.svg" alt="GitHub" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                             <img src="github-mark.svg" alt="">
                             GitHub
                         </a>
                     </div>
@@ -318,7 +325,7 @@
             <div class="card">
                 <article class="education-item">
                     <!-- Official emblem: https://vi.sjtu.edu.cn/index.php/articles/bulletin/13 -->
-                    <img class="education-logo" src="sjtu-logo.png" alt="Shanghai Jiao Tong University emblem" width="96" height="96" loading="lazy" decoding="async" />
+                    <img class="education-logo" src="sjtu-logo.png" alt="Shanghai Jiao Tong University emblem" width="52" height="52" loading="lazy" decoding="async" />
                     <div class="education-info">
                         <h3><a href="https://www.sjtu.edu.cn/" target="_blank" rel="noreferrer">Shanghai Jiao Tong University</a></h3>
                         <p>Ph.D. student, Global College</p>
@@ -327,7 +334,7 @@
                 </article>
                 <article class="education-item">
                     <!-- Official emblem: https://xcb.xidian.edu.cn/info/1008/1094.htm -->
-                    <img class="education-logo" src="xidian-logo.jpg" alt="Xidian University emblem" width="96" height="96" loading="lazy" decoding="async" />
+                    <img class="education-logo" src="xidian-logo.jpg" alt="Xidian University emblem" width="52" height="52" loading="lazy" decoding="async" />
                     <div class="education-info">
                         <h3><a href="https://www.xidian.edu.cn/" target="_blank" rel="noreferrer">Xidian University</a></h3>
                         <p>B.Eng. in Telecommunication Engineering</p>
@@ -342,12 +349,12 @@
                 <ul class="list">
                     <li>
                         <img src="pdf.svg" alt="PDF" style="width:24px; height:24px; margin-right:6px; vertical-align:middle;">
-                        <a href="https://ieeexplore.ieee.org/abstract/document/11142870" target="_blank" style="font-size:16px;">
+                        <a href="https://ieeexplore.ieee.org/abstract/document/11142870" target="_blank">
                            Progressive Integrated Access and Backhaul Network Augmentation
                         </a>
 
 
-                        <div class="post-meta" style="font-size:16px;">
+                        <div class="post-meta">
                             Xipeng Zhang; Fei Du; Zhong Liu; Xinyi Chen; 
                             <strong style="font-weight:800;">Ruxin Wang</strong>; Yibo Pi<br>
                             IEEE Communications Letters, 2025
